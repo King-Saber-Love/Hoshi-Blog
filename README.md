@@ -2,7 +2,7 @@
 
 Hoshi 的个人静态博客，用 [Astro](https://astro.build) 构建。站点名称是 **Hoshi Blog**，作者资料名为 **Hoshi**。界面语言由 `src/config.ts` 里的 `lang` 控制，当前为 `zh_CN`。
 
-页面主体是一条居中、宽度大约 80rem 的内容壳，壁纸会从壳的两侧露出来。顶栏只和这条壳一样宽。导航在左侧，没有右侧栏；分类和标签是顶栏里的独立页面，不是菜单下面的侧栏小部件。
+![Hoshi Blog 首页布局](docs/images/layout.jpg)
 
 GitHub：[https://github.com/King-Saber-Love](https://github.com/King-Saber-Love)
 
