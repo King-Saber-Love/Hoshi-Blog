@@ -1,0 +1,178 @@
+---
+import path from "node:path";
+import type { CollectionEntry } from "astro:content";
+import { formatDateToYYYYMMDD } from "../utils/date-utils";
+import { getDir } from "../utils/url-utils";
+import ImageWrapper from "./misc/ImageWrapper.astro";
+
+interface Props {
+	class?: string;
+	entry: CollectionEntry<"posts">;
+	title: string;
+	url: string;
+	published: Date;
+	updated?: Date;
+	tags: string[];
+	category: string | null;
+	image: string;
+	description: string;
+	draft: boolean;
+	style: string;
+}
+const {
+	entry,
+	title,
+	url,
+	published,
+	category,
+	image,
+	draft,
+	style,
+} = Astro.props;
+const className = Astro.props.class;
+const hasCover = Boolean(image);
+---
+<div class:list={[className]} style={style}>
+	<a href={url} class="post-cover-card group">
+		<div class="post-cover-media">
+			{hasCover ? (
+				<ImageWrapper
+					src={image}
+					basePath={path.join("content/posts/", getDir(entry.id))}
+					alt={title}
+					class="w-full h-full"
+				/>
+			) : (
+				<div class="post-cover-fallback" aria-hidden="true"></div>
+			)}
+		</div>
+		<div class="post-cover-shade"></div>
+		<div class="post-cover-body">
+			{draft && <span class="post-cover-draft">Draft</span>}
+			<span class="post-cover-title">{title}</span>
+			<span class="post-cover-meta">
+				{formatDateToYYYYMMDD(published)}
+				{category && ` · ${category}`}
+			</span>
+		</div>
+	</a>
+</div>
+
+<style>
+	.post-cover-card {
+		position: relative;
+		display: block;
+		overflow: hidden;
+		border-radius: 0.75rem;
+		aspect-ratio: 2.2 / 1;
+		min-height: 10.5rem;
+		background: #111;
+		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+		transition: transform 0.35s ease, box-shadow 0.35s ease;
+	}
+	.post-cover-card:hover,
+	.post-cover-card:focus-visible {
+		transform: translateY(-4px);
+		box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+		outline: none;
+	}
+	.post-cover-media {
+		position: absolute;
+		inset: 0;
+	}
+	.post-cover-media :global(img),
+	.post-cover-fallback {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.55s ease;
+	}
+	.post-cover-card:hover .post-cover-media :global(img),
+	.post-cover-card:hover .post-cover-fallback,
+	.post-cover-card:focus-visible .post-cover-media :global(img),
+	.post-cover-card:focus-visible .post-cover-fallback {
+		transform: scale(1.08);
+	}
+	.post-cover-fallback {
+		background:
+			radial-gradient(120% 80% at 20% 20%, oklch(0.45 0.08 var(--hue) / 0.55), transparent 55%),
+			linear-gradient(135deg, oklch(0.32 0.05 var(--hue)), oklch(0.18 0.03 var(--hue)));
+	}
+	.post-cover-shade {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to top,
+			rgba(0, 0, 0, 0.55) 0%,
+			rgba(0, 0, 0, 0.22) 45%,
+			rgba(0, 0, 0, 0.28) 100%
+		);
+		transition: background 0.35s ease;
+	}
+	.post-cover-card:hover .post-cover-shade,
+	.post-cover-card:focus-visible .post-cover-shade {
+		background: linear-gradient(
+			to top,
+			rgba(0, 0, 0, 0.7) 0%,
+			rgba(0, 0, 0, 0.38) 50%,
+			rgba(0, 0, 0, 0.42) 100%
+		);
+	}
+	.post-cover-body {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 1.25rem 1.5rem;
+		text-align: center;
+	}
+	.post-cover-title {
+		color: #fff;
+		font-size: 1.25rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		line-height: 1.45;
+		text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+		transition: letter-spacing 0.35s ease;
+	}
+	.post-cover-card:hover .post-cover-title,
+	.post-cover-card:focus-visible .post-cover-title {
+		letter-spacing: 0.04em;
+	}
+	.post-cover-meta {
+		margin-top: 0.5rem;
+		color: rgba(255, 255, 255, 0.9);
+		font-size: 0.8rem;
+		letter-spacing: 0.04em;
+		opacity: 0;
+		transform: translateY(6px);
+		transition: opacity 0.35s ease, transform 0.35s ease;
+		text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+	}
+	.post-cover-card:hover .post-cover-meta,
+	.post-cover-card:focus-visible .post-cover-meta {
+		opacity: 1;
+		transform: translateY(0);
+	}
+	.post-cover-draft {
+		margin-bottom: 0.5rem;
+		padding: 0.1rem 0.5rem;
+		border-radius: 999px;
+		background: rgba(0, 0, 0, 0.45);
+		color: #fff;
+		font-size: 0.7rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	@media (max-width: 767px) {
+		.post-cover-card {
+			aspect-ratio: 16 / 9;
+		}
+		.post-cover-title {
+			font-size: 1.1rem;
+		}
+	}
+</style>

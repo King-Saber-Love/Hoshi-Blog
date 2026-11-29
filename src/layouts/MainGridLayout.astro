@@ -1,0 +1,85 @@
+---
+import Footer from "@components/Footer.astro";
+import Navbar from "@components/Navbar.astro";
+import SideBar from "@components/widget/SideBar.astro";
+import type { MarkdownHeading } from "astro";
+import { Icon } from "astro-icon/components";
+import ImageWrapper from "../components/misc/ImageWrapper.astro";
+import { siteConfig } from "../config";
+import Layout from "./Layout.astro";
+
+interface Props {
+	title?: string;
+	banner?: string;
+	description?: string;
+	lang?: string;
+	setOGTypeArticle?: boolean;
+	headings?: MarkdownHeading[];
+}
+
+const {
+	title,
+	banner,
+	description,
+	lang,
+	setOGTypeArticle,
+	headings = [],
+} = Astro.props;
+const hasBannerCredit =
+	siteConfig.banner.enable && siteConfig.banner.credit.enable;
+const hasBannerLink = !!siteConfig.banner.credit.url;
+---
+
+<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
+
+<slot slot="head" name="head"></slot>
+
+<!-- Wallpaper background -->
+{siteConfig.banner.enable && <div id="banner-wrapper" class="fixed inset-0 z-0 w-full h-full overflow-hidden pointer-events-none">
+    <ImageWrapper id="banner" alt="Banner image of the blog" class:list={["w-full h-full object-cover transition duration-700 opacity-0 scale-105"]}
+                  src={siteConfig.banner.src} position={siteConfig.banner.position}
+    >
+    </ImageWrapper>
+</div>}
+
+{hasBannerCredit && <a href={hasBannerLink ? siteConfig.banner.credit.url : undefined} id="banner-credit" target={hasBannerLink ? "_blank" : undefined} rel={hasBannerLink ? "noopener" : undefined} aria-label="Visit image source"
+                       class:list={["group z-20 fixed bottom-4 left-4 flex justify-center items-center rounded-full",
+                           "px-3 bg-black/60 hover:bg-black/70 h-9", {"hover:pr-9 active:bg-black/80": hasBannerLink}]}
+>
+    <Icon class="text-white/75 text-[1.25rem] mr-1" name="material-symbols:copyright-outline-rounded" ></Icon>
+    <div class="text-white/75 text-xs">{siteConfig.banner.credit.text}</div>
+    <Icon class:list={["transition absolute text-[oklch(0.75_0.14_var(--hue))] right-4 text-[0.75rem] opacity-0",
+        {"group-hover:opacity-100": hasBannerLink}]}
+          name="fa6-solid:arrow-up-right-from-square">
+    </Icon>
+</a>}
+
+<div id="sidebar-backdrop"></div>
+
+<!-- Shell: top bar matches content width so wallpaper shows on both sides -->
+<div id="page-frame" class="relative z-10 w-full max-w-[var(--page-width)] mx-auto px-3 md:px-4">
+    <div id="navbar-wrapper" class="sticky top-0 z-50">
+        <Navbar></Navbar>
+    </div>
+
+    <div id="main-grid" class="w-full grid grid-cols-1 lg:grid-cols-[16.25rem_minmax(0,1fr)] gap-4 items-start pt-4">
+        <SideBar class="onload-animation" headings={headings}></SideBar>
+
+        <div id="content-scroll">
+            <main id="swup-container" class="transition-swup-fade min-w-0 overflow-hidden">
+                <div id="content-wrapper" class="onload-animation">
+                    <slot></slot>
+                    <div class="footer onload-animation hidden lg:block">
+                        <Footer></Footer>
+                    </div>
+                </div>
+            </main>
+
+            <div class="footer onload-animation block lg:hidden">
+                <Footer></Footer>
+            </div>
+        </div>
+    </div>
+
+</div>
+</Layout>

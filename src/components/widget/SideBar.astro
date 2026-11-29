@@ -1,0 +1,114 @@
+---
+import type { MarkdownHeading } from "astro";
+import { Icon } from "astro-icon/components";
+import { navBarConfig, siteConfig } from "../../config";
+import { LinkPresets } from "../../constants/link-presets";
+import { LinkPreset, type NavBarLink } from "../../types/config";
+import { pathsEqual, url } from "../../utils/url-utils";
+import Profile from "./Profile.astro";
+import TOC from "./TOC.astro";
+
+interface Props {
+	class?: string;
+	headings?: MarkdownHeading[];
+}
+
+const className = Astro.props.class;
+const headings = Astro.props.headings ?? [];
+
+const links: NavBarLink[] = navBarConfig.links.map(
+	(item: NavBarLink | LinkPreset): NavBarLink => {
+		if (typeof item === "number") {
+			return LinkPresets[item];
+		}
+		return item;
+	},
+);
+
+const currentPath = Astro.url.pathname;
+---
+<div id="left-sidebar-anchor">
+<aside id="left-sidebar" class:list={[className]}>
+    <div class="flex flex-col gap-4">
+        <Profile></Profile>
+        <nav id="sidebar-main-nav" class="card-base p-2" aria-label="Main">
+            {links.map((l) => {
+                const href = l.external ? l.url : url(l.url);
+                const active = !l.external && pathsEqual(href, currentPath);
+                return (
+                    <a aria-label={l.name} aria-current={active ? "page" : undefined}
+                       href={href} target={l.external ? "_blank" : undefined} rel={l.external ? "noopener noreferrer" : undefined}
+                       class:list={[
+                           "btn-plain flex items-center justify-between rounded-lg h-10 px-3 font-bold w-full",
+                           { "is-active": active },
+                       ]}
+                    >
+                        <span>{l.name}</span>
+                        {l.external && (
+                            <Icon name="fa6-solid:arrow-up-right-from-square"
+                                  class="text-[0.75rem] text-black/25 dark:text-white/25">
+                            </Icon>
+                        )}
+                    </a>
+                );
+            })}
+        </nav>
+        {siteConfig.toc.enable && (
+            <div id="toc-wrapper" class="card-base p-3 [&:not(:has(table-of-contents))]:hidden">
+                <div id="toc" class="transition-swup-fade">
+                    <TOC headings={headings}></TOC>
+                </div>
+            </div>
+        )}
+        {!siteConfig.toc.enable && <div id="toc"></div>}
+    </div>
+</aside>
+</div>
+
+<script>
+import { pathsEqual } from "../../utils/url-utils";
+
+function currentPathFrom(raw?: string): string {
+	if (!raw) return window.location.pathname;
+	try {
+		return new URL(raw, window.location.origin).pathname;
+	} catch {
+		return raw.split("?")[0] || window.location.pathname;
+	}
+}
+
+function updateSidebarActive(rawPath?: string) {
+	const nav = document.getElementById("sidebar-main-nav");
+	if (!nav) return;
+
+	const current = currentPathFrom(rawPath);
+	nav.querySelectorAll("a").forEach((link) => {
+		const href = link.getAttribute("href") || "";
+		const external = link.getAttribute("target") === "_blank";
+		const active = !external && pathsEqual(href, current);
+		link.classList.toggle("is-active", active);
+		if (active) {
+			link.setAttribute("aria-current", "page");
+		} else {
+			link.removeAttribute("aria-current");
+		}
+	});
+}
+
+const setup = () => {
+	updateSidebarActive();
+	window.swup.hooks.on("visit:start", (visit: { to: { url: string } }) => {
+		updateSidebarActive(visit.to.url);
+	});
+	window.swup.hooks.on("page:view", () => {
+		updateSidebarActive();
+	});
+};
+
+updateSidebarActive();
+if (window?.swup?.hooks) {
+	setup();
+} else {
+	document.addEventListener("swup:enable", setup);
+}
+</script>
