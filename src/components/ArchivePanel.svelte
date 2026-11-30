@@ -3,6 +3,10 @@ import { onMount } from "svelte";
 
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
+import {
+	isInCategory,
+	normalizeCategoryPath,
+} from "../utils/category-utils";
 import { getPostUrlBySlug } from "../utils/url-utils";
 
 export let tags: string[];
@@ -11,7 +15,9 @@ export let sortedPosts: Post[] = [];
 
 const params = new URLSearchParams(window.location.search);
 tags = params.has("tag") ? params.getAll("tag") : [];
-categories = params.has("category") ? params.getAll("category") : [];
+categories = (params.has("category") ? params.getAll("category") : [])
+	.map((category) => normalizeCategoryPath(category))
+	.filter((category) => category !== "");
 const uncategorized = params.get("uncategorized");
 
 interface Post {
@@ -53,13 +59,19 @@ onMount(async () => {
 	}
 
 	if (categories.length > 0) {
-		filteredPosts = filteredPosts.filter(
-			(post) => post.data.category && categories.includes(post.data.category),
+		// Selecting a parent category includes every descendant, so "技术"
+		// lists posts filed under "技术/前端" as well.
+		filteredPosts = filteredPosts.filter((post) =>
+			categories.some((category) =>
+				isInCategory(post.data.category, category),
+			),
 		);
 	}
 
 	if (uncategorized) {
-		filteredPosts = filteredPosts.filter((post) => !post.data.category);
+		filteredPosts = filteredPosts.filter(
+			(post) => normalizeCategoryPath(post.data.category) === "",
+		);
 	}
 
 	const grouped = filteredPosts.reduce(

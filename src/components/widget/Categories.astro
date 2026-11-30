@@ -1,16 +1,19 @@
 ---
 import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
-import { getCategoryList } from "../../utils/content-utils";
+import { flattenCategoryTree, getCategoryTree } from "../../utils/content-utils";
 import ButtonLink from "../control/ButtonLink.astro";
 import WidgetLayout from "./WidgetLayout.astro";
 
-const categories = await getCategoryList();
+const tree = await getCategoryTree();
+const rows = flattenCategoryTree(tree);
 
 const COLLAPSED_HEIGHT = "7.5rem";
 const COLLAPSE_THRESHOLD = 5;
 
-const isCollapsed = categories.length >= COLLAPSE_THRESHOLD;
+// Collapse on the number of top-level categories, not on the total node
+// count: a single deep category should not force the widget shut.
+const isCollapsed = tree.length >= COLLAPSE_THRESHOLD;
 
 interface Props {
 	class?: string;
@@ -18,18 +21,29 @@ interface Props {
 }
 const className = Astro.props.class;
 const style = Astro.props.style;
+
+function badgeCount(node: (typeof rows)[number]["node"]): string {
+	return String(node.children.length > 0 ? node.totalCount : node.count);
+}
 ---
 
 <WidgetLayout name={i18n(I18nKey.categories)} id="categories" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT}
                 class={className} style={style}
 >
-    {categories.map((c) =>
-        <ButtonLink
-            url={c.url}
-            badge={String(c.count)}
-            label={`View all posts in the ${c.name.trim()} category`}
-        >
-            {c.name.trim()}
-        </ButtonLink>
-    )}
+    <div class="flex flex-col">
+        {rows.map(({ node, depth }) =>
+            <div style={depth > 0 ? `padding-left: ${depth * 0.75}rem` : undefined}>
+                <ButtonLink
+                    url={node.url}
+                    badge={badgeCount(node)}
+                    label={`View all posts in the ${node.path || node.name} category`}
+                >
+                    <span class:list={["flex items-center min-w-0", depth > 0 && "text-65"]}>
+                        {depth > 0 && <span class="shrink-0 w-1 h-1 rounded-full bg-[oklch(0.6_0.02_var(--hue))] mr-2" />}
+                        <span class="truncate">{node.name}</span>
+                    </span>
+                </ButtonLink>
+            </div>
+        )}
+    </div>
 </WidgetLayout>

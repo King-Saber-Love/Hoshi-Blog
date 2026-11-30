@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import { formatDateToYYYYMMDD } from "../utils/date-utils";
+import { normalizeCategoryPath } from "../utils/category-utils";
 import { getCategoryUrl, getTagUrl } from "../utils/url-utils";
 
 interface Props {
@@ -23,6 +24,15 @@ const {
 	hideUpdateDate = false,
 } = Astro.props;
 const className = Astro.props.class;
+
+// "技术/前端" -> [{ name: "技术", path: "技术" }, { name: "前端", path: "技术/前端" }]
+const categoryPath = normalizeCategoryPath(category);
+const categoryCrumbs = (categoryPath === "" ? [] : categoryPath.split("/")).map(
+	(segment, index, segments) => {
+		const path = segments.slice(0, index + 1).join("/");
+		return { name: segment, path, url: getCategoryUrl(path) };
+	},
+);
 ---
 
 <div class:list={["flex flex-wrap text-neutral-500 dark:text-neutral-400 items-center gap-4 gap-x-4 gap-y-2", className]}>
@@ -53,11 +63,24 @@ const className = Astro.props.class;
             <Icon name="material-symbols:book-2-outline-rounded" class="text-xl"></Icon>
         </div>
         <div class="flex flex-row flex-nowrap items-center">
-            <a href={getCategoryUrl(category)} aria-label={`View all posts in the ${category} category`}
-               class="link-lg transition text-50 text-sm font-medium
+            {categoryCrumbs.length === 0 ? (
+                <a href={getCategoryUrl("")} aria-label="View all uncategorized posts"
+                   class="link-lg transition text-50 text-sm font-medium
                             hover:text-[var(--primary)] dark:hover:text-[var(--primary)] whitespace-nowrap">
-                {category || i18n(I18nKey.uncategorized)}
-            </a>
+                    {i18n(I18nKey.uncategorized)}
+                </a>
+            ) : (
+                categoryCrumbs.map((crumb, i) => (
+                    <Fragment>
+                        {i > 0 && <span class="mx-1.5 text-[var(--meta-divider)] text-sm">/</span>}
+                        <a href={crumb.url} aria-label={`View all posts in the ${crumb.path} category`}
+                           class="link-lg transition text-50 text-sm font-medium
+                                        hover:text-[var(--primary)] dark:hover:text-[var(--primary)] whitespace-nowrap">
+                            {crumb.name}
+                        </a>
+                    </Fragment>
+                ))
+            )}
         </div>
     </div>
 

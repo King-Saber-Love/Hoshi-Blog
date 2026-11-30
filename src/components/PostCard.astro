@@ -2,6 +2,7 @@
 import path from "node:path";
 import type { CollectionEntry } from "astro:content";
 import { formatDateToYYYYMMDD } from "../utils/date-utils";
+import { normalizeCategoryPath } from "../utils/category-utils";
 import { getDir } from "../utils/url-utils";
 import ImageWrapper from "./misc/ImageWrapper.astro";
 
@@ -52,7 +53,7 @@ const hasCover = Boolean(image);
 			<span class="post-cover-title">{title}</span>
 			<span class="post-cover-meta">
 				{formatDateToYYYYMMDD(published)}
-				{category && ` · ${category}`}
+				{category && ` · ${normalizeCategoryPath(category).split("/").join(" / ")}`}
 			</span>
 		</div>
 	</a>

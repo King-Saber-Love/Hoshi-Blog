@@ -1,0 +1,104 @@
+---
+import CategoryTree from "./CategoryTree.astro";
+
+interface Item {
+	name: string;
+	url: string;
+	count: number;
+	path?: string;
+	totalCount?: number;
+	children?: Item[];
+}
+
+interface Props {
+	items: Item[];
+	depth?: number;
+}
+
+const { items, depth = 0 } = Astro.props;
+
+function hueOf(key: string): number {
+	let hash = 0;
+	for (let i = 0; i < key.length; i++) {
+		hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+	}
+	return hash % 360;
+}
+
+function badgeCount(item: Item): number {
+	return item.children && item.children.length > 0
+		? (item.totalCount ?? item.count)
+		: item.count;
+}
+---
+
+<ul class:list={["flex flex-col", depth > 0 && "ml-1 pl-5"]}>
+    {items.map((item) => {
+        const hasChildren = Boolean(item.children && item.children.length > 0);
+        return (
+            <li style={`--cat-hue: ${hueOf(item.path || item.name)}`}>
+                <a href={item.url}
+                   aria-label={`View all posts in the ${item.path || item.name} category`}
+                   class:list={[
+                       "group inline-flex items-center gap-2 px-2 rounded-lg transition-colors",
+                       "hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]",
+                       depth === 0 ? "h-9" : "h-8",
+                   ]}>
+                    <span class:list={["cat-dot", depth > 0 && "cat-dot--hollow"]} aria-hidden="true" />
+                    <span class:list={[
+                        "truncate transition-colors group-hover:text-[var(--primary)]",
+                        depth === 0 ? "text-[0.95rem] font-semibold text-75" : "text-sm text-50",
+                    ]}>
+                        {item.name}
+                    </span>
+                    <span class="cat-count">{badgeCount(item)}</span>
+                </a>
+                {hasChildren && <CategoryTree items={item.children ?? []} depth={depth + 1} />}
+            </li>
+        );
+    })}
+</ul>
+
+<style>
+    .cat-dot {
+        flex: none;
+        width: 0.4rem;
+        height: 0.4rem;
+        border-radius: 999px;
+        background: oklch(0.62 0.16 var(--cat-hue));
+    }
+
+    .cat-dot--hollow {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px oklch(0.62 0.16 var(--cat-hue));
+    }
+
+    .cat-count {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.05rem;
+        height: 1.05rem;
+        padding: 0 0.28rem;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+        background: oklch(0.62 0.16 var(--cat-hue));
+    }
+
+    :global(.dark) .cat-dot {
+        background: oklch(0.72 0.14 var(--cat-hue));
+    }
+
+    :global(.dark) .cat-dot--hollow {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px oklch(0.72 0.14 var(--cat-hue));
+    }
+
+    :global(.dark) .cat-count {
+        background: oklch(0.5 0.12 var(--cat-hue));
+    }
+</style>

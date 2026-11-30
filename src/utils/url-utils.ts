@@ -1,5 +1,4 @@
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { normalizeCategoryPath } from "./category-utils";
 
 export function pathsEqual(path1: string, path2: string) {
 	const normalizedPath1 = path1.replace(/^\/|\/$/g, "").toLowerCase();
@@ -22,13 +21,11 @@ export function getTagUrl(tag: string): string {
 }
 
 export function getCategoryUrl(category: string | null): string {
-	if (
-		!category ||
-		category.trim() === "" ||
-		category.trim().toLowerCase() === i18n(I18nKey.uncategorized).toLowerCase()
-	)
-		return url("/archive/?uncategorized=true");
-	return url(`/archive/?category=${encodeURIComponent(category.trim())}`);
+	const path = normalizeCategoryPath(category);
+	// "" is the reserved key for posts without a category; a real category
+	// named after the localized "uncategorized" text keeps its own URL.
+	if (path === "") return url("/archive/?uncategorized=true");
+	return url(`/archive/?category=${encodeURIComponent(path)}`);
 }
 
 export function getDir(path: string): string {
